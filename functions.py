@@ -1,51 +1,39 @@
-from typing import Callable, Sequence
-from typing import cast
-
-def __merge_second_list[T, K](
-        items: Sequence[T], added_block: Sequence[T],\
-        key: Callable[[T], T|K])->list[T]:
-    temp: list[T] = []
-    i1 = 0; i2 = 0
-    size1 = len(items); size2 = len(added_block)
-    while i1 < size1 and i2 < size2:
-        if key(items[i1]) <= key(added_block[i2]): # pyright: ignore[reportOperatorIssue]
-            temp.append(items[i1])
-            i1 += 1
-        else:
-            temp.append(added_block[i2])
-            i2 += 1
-    temp.extend(items[i1:size1])
-    temp.extend(added_block[i2:size2])
-    return temp
-
-
-def my_sorted[T, K](items: Sequence[T],/,*, key:Callable[[T], T|K]|None=None) -> list[T]:
+def minMaxAvg (numbers: list[int])->dict[str, int]:
     """
-    returns sorted by key list
-    implementation according the following algorithm:
-    1. Creating list of already sorted by key parts from "items"
-      (no additional sorting is required)
-    2. Merge of all parts from the created above list
+    returns dictionary with minimal, maximal and rounded to int avg values
+    that is dictionary with three pairs if list isn't empty and with no pairs otherwise
+    additional requirement: to use function "reduce" (from functools import reduce)
     """
-    if key is None:
-        key = lambda item: item
-    start_index = 0; size = len(items)
-    sorted_blocks: list[list[T]] = []
-    for end_index in range(size-1):
-        if key(items[end_index]) > key(items[end_index+1]):  # type: ignore
-            sorted_blocks.append(cast(list[T], items[start_index:end_index+1]))
-            start_index = end_index + 1
-    sorted_blocks.append(cast(list[T], items[start_index:]))
 
-    while len(sorted_blocks) > 1:
-        current_size = len(sorted_blocks)
-        sorted_until = current_size // 2
-        for i in range(sorted_until):
-            sorted_blocks[i] = \
-                __merge_second_list(
-                    sorted_blocks[2*i], sorted_blocks[2*i+1], key=key)
-        if current_size % 2 != 0:
-            sorted_blocks[sorted_until] = sorted_blocks[-1]
-            sorted_until += 1
-        del sorted_blocks[sorted_until:]
-    return sorted_blocks[0]
+
+def get_occurrences_counts(strings: list[str])->list[str]:
+    """
+    returns list of ordered strings
+    each output string should have the following structure
+    <string from the input list>=><occurrencies count>
+    The output list should be sorted by two criteria:
+      descending order of counts and ascending order of strings themselves
+      example: input list is ["lmn", "vs", "y", "y", "ab", "a", "lmn", "lmn"]
+      the output list is ["lmn=>3", "y=>2", "a=>1", "ab=>1", "vs=>1"]
+    """
+
+
+def get_counts_strings(strings: list[str]) -> dict[int, list[str]] :
+    """
+    returns dictionary with an occurrence count as a key and sorted list of
+      strings with the count
+    example:  input list is ["lmn", "vs", "y", "y", "ab", "a", "lmn", "lmn"],
+    output dict is {3:["lmn"], 2:["y"], 1:["a","ab","vs"]} 
+    """
+
+
+def update_with_first_removing[K, V](cache: dict[K, V], entry: tuple[K, V], limit: int)->None:
+    """
+    if "cache" dictionary already has a key-value pair with first item of a given "entry" as the key
+    the key-value pair will be updated with second item of the entry 
+    if "cache" dictionary doesn't have a such key-value pair the given "entry" should be added.
+    But if the adding new pair will exeed a "limit" the first pair (isertion order) should be deleted
+    Example: "cache" - {"a":10, "b":20, "c":30} update_with_first_removing(cache, ("a", 40),3) will update pair with key "a"
+    and cache will be {"a":40, "b":20, "c":30}; update_with_first_removing(cache, ("d", 40),3) will add new pair,but
+    remove the first one, so cache will be { "b":20, "c":30, "d":40}
+    """

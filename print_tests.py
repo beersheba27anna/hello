@@ -1,28 +1,55 @@
-from typing import Callable
-
-from functions import  my_sorted
-from unittest_print import print_results, print_test
 from random import randint
-numbers: list[int] = [-10, -3, 1, 20, 25, 30, 40, 41]
-N_ITEMS = 1023
-unsorted_numbers: list[int] = [randint(1, 100000) for _ in range(N_ITEMS)]
-str_key = lambda a: str(a)
-sorted_numbers_by_str: list[int]=my_sorted(unsorted_numbers, key=str_key)
-sorted_numbers: list[int]=my_sorted(unsorted_numbers)
-test_numbers = [20, -10, 1, 30, -11, 1,-50]
-test_numbers_sorted = my_sorted(test_numbers)
+from collections import Counter
 
-def is_sorted[T,K](lst: list[T], key:Callable[[T], T|K]|None=None)-> bool:
-    lim = len(lst) - 1
-    i = 0
-    if key is None:
-        key = lambda a: a
-    while i < lim and key(lst[i]) <= key(lst[i + 1]): # type: ignore
-        i += 1
-    return i >= lim
+from functions import minMaxAvg, update_with_first_removing
+from functions import get_occurrences_counts, get_counts_strings
+from unittest_print import print_results, print_test
 
-print_test(f"sorting list {test_numbers}", sorted(test_numbers), test_numbers_sorted)
-print_test(f"sorting list with {N_ITEMS} random numbers by key converter to strings", True,  is_sorted(sorted_numbers_by_str, key=str_key))
-print_test(f"sorting list with {N_ITEMS} random numbers ", True,  is_sorted(sorted_numbers))
+N_TESTS = 10
+N_ITEMS = 1022
+
+for _ in range(N_TESTS):
+    numbers: list[int] = [randint(1, 100000) for _ in range(randint(0, N_ITEMS))]
+    str_numbers: list[str] = [str(num) for num in numbers]
+    str_count = Counter(str_numbers)
+    counts_list = [f'{k}=>{v}' for k, v in str_count.items()]
+    reverse_count_dict = {v: k for k, v in str_count.items()}
+    if len(numbers) == 0:
+        print_test(
+            "minMaxAvg", {
+                'min': min(numbers), 'max': max(numbers),
+                'avg': int(sum(numbers)/len(numbers))}, minMaxAvg(numbers))
+    else:
+        print_test(
+            "minMaxAvg", {
+                'min': min(numbers), 'max': max(numbers),
+                'avg': int(sum(numbers)/len(numbers))}, minMaxAvg(numbers))
+    print_test(
+        "get_occurrences_counts", counts_list, get_occurrences_counts(numbers))
+    print_test(
+        "get_counts_strings", reverse_count_dict, get_counts_strings(numbers))
+
+print_test(
+    "minMaxAvg empty", {}, minMaxAvg(numbers))
+
+tests_for_cache = [
+    ({}, ('a', 1), 3),
+    ({'a': 1, 'b': 2},('a', 5), 3),
+    ({'a': 1, 'b': 2},('c', 5), 3),
+    ({'a': 1, 'b': 2, 'c': 5},('c', 1), 3),
+    ({'a': 1, 'b': 2, 'c': 3},('d', 5), 3)
+    ]
+tests_for_cache_expected = [
+    {'a': 3},
+    {'a': 1, 'b': 5},
+    {'a': 5, 'b': 2},
+    {'a': 1, 'b': 2, 'c': 5},
+    {'a': 1, 'b': 2, 'c': 1},
+    {'a': 1, 'b': 2, 'd': 5}]
+for i in range(len(tests_for_cache)):
+    print_test(
+        "get_occurrences_counts", tests_for_cache_expected[i],
+        update_with_first_removing(*tests_for_cache[i]))
+        
 
 print_results()
