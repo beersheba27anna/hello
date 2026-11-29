@@ -1,24 +1,21 @@
 from functools import reduce
 from itertools import islice
-from sortedcontainers import SortedList # type: ignore
 
 
 def __statistics_accumulator(
         accumulated: dict[str, int],
         next_value: int) -> dict[str, int]:
-    accumulated.update({
-        'min': min(
-            accumulated.setdefault('min', next_value),
-            next_value),
-        'max': max(
-            accumulated.setdefault('max', next_value),
-            next_value),
-        'avg': accumulated.get('avg', 0) + next_value
-        })
+    accumulated['min'] = min(
+            accumulated.get('min', next_value),
+            next_value)
+    accumulated['max'] = max(
+            accumulated.get('max', next_value),
+            next_value)
+    accumulated['sum'] = accumulated.get('sum', 0) + next_value
     return accumulated
 
 
-def minMaxAvg (numbers: list[int]) -> dict[str, int]:
+def minMaxAvg(numbers: list[int]) -> dict[str, int]:
     """
     returns dictionary with minimal, maximal and rounded to int avg values
     that is dictionary with three pairs if list isn't empty and with no pairs otherwise
@@ -27,11 +24,12 @@ def minMaxAvg (numbers: list[int]) -> dict[str, int]:
     result = reduce(
         __statistics_accumulator, numbers, {})
     if len(numbers) > 0:
-        result.update({'avg': result['avg'] // len(numbers)})
+        result.update({'avg': round(result['sum'] / len(numbers))})
+        del result['sum']
     return result
 
 
-def get_occurrences_counts(strings: list[str])->list[str]:
+def get_occurrences_counts(strings: list[str]) -> list[str]:
     """
     returns list of ordered strings
     each output string should have the following structure
@@ -43,24 +41,25 @@ def get_occurrences_counts(strings: list[str])->list[str]:
     """
     count_strings = get_counts_strings(strings)
 
-    return [f'{text}=>{k}'\
-        for k in sorted(count_strings.keys(), reverse=True)
-        for text in count_strings[k]]
+    return [f'{text}=>{count}'
+        for count in sorted(count_strings.keys(), reverse=True)
+        for text in count_strings[count]]
 
 
 def __simple_counter(
         accumulator: dict[str, int], value: str
         ) -> dict[str, int]:
-    accumulator.update({
-        value: accumulator.get(value, 0) + 1})
+    accumulator[value] = accumulator.get(value, 0) + 1
     return accumulator
 
+
 def __key_accumulator[K, T](
-        accumulator: dict[T, SortedList],
-        key_value_pair: tuple[K, T]) -> dict[T, SortedList]:
+        accumulator: dict[T, list[K]],
+        key_value_pair: tuple[K, T]) -> dict[T, list[K]]:
     key, value = key_value_pair
-    accumulator.setdefault(value, SortedList()).add(key) # type: ignore
+    accumulator.setdefault(value, []).append(key)
     return accumulator
+
 
 def get_counts_strings(
         strings: list[str]) -> dict[int, list[str]]:
@@ -74,11 +73,12 @@ def get_counts_strings(
         __simple_counter, strings, {})
     count_reverse_str_list = reduce(
         __key_accumulator, str_counts.items(), {})
-    return {k: list(v)\
-        for k, v in count_reverse_str_list.items()}
+    return {count: sorted(str_list)
+        for count, str_list in count_reverse_str_list.items()}
 
 
-def update_with_first_removing[K, V](cache: dict[K, V], entry: tuple[K, V], limit: int)->None:
+def update_with_first_removing[K, V](
+    cache: dict[K, V], entry: tuple[K, V], limit: int) -> None:
     """
     if "cache" dictionary already has a key-value pair with first item of a given "entry" as the key
     the key-value pair will be updated with second item of the entry 
