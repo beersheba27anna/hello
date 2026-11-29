@@ -1,2 +1,2 @@
 # Homework
-Homework for 24.11.2026 - merge of sorted parts
+Homework for 29.11.2026 - dict data structure
