@@ -34,7 +34,7 @@ def mobile_israel_pattern() ->str:
     """
     returns pattern-regex for checking match of Israel mobile phone number
     Israel international code +972- (may or may not exist) 
-    Operator code: if there is international code from '50' to '59' inclusive 
+    Operator code: if there is international code from '50' to '59' inclusive
     if there is no international code from '050' to '059'
     After operator code there may or may not exists dash
     7 any digits
@@ -46,7 +46,7 @@ def mobile_israel_pattern() ->str:
     0597334455
 
     """
-    return ''
+    return r'(((\+972-?)|0)5[0-9](-?[0-9]){7})'
 
 
 def is_mobile_israel(phone_number: str)->bool:
