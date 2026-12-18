@@ -1,7 +1,5 @@
-# HW 15 definition
+# HW 16 definition
 
-## Write following functions according to the given comments
-- ip_octet_pattern
-- ipv4_pattern
-- mobile_israel_pattern
-## print_tests.py already contains the test cases for these functions
+## Write function  validate_expression according to the given comments in functions.py
+
+## print_tests.py already contains 10 test cases for that function

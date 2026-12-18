@@ -1,36 +1,29 @@
-from unittest_print import print_results, print_test
-from functions import is_ipv4, is_ip_octet, is_mobile_israel
-octets_valid = ['0','100','255','99','111','199','249','200']
-octets_invalid =['00','01','000','256', '300','-20',' 10', '1 9', '1.','0111','1110']
-ip_addresses_valid=['0.0.0.0','1.10.125.200','255.255.255.0', '100.199.0.0']
-ip_addresses_invalid=['0.0.0','1,10.125.200','255.255.255.256', '100.199.0.*','1.100 .200.0','(1.1.2.3)']
-israel_mobile_valid = ['+972-55-1234567',
-    '059-7334455',
-    '+972-551234567',
-    '+972-551234567',
-    '0597334455',
-    ]
-israel_mobile_invalid = ['972-55-1234567',
-    '059--7334455',
-    '+972-5 51234567',
-    '+972-5512345678',
-    '059733445',
-    '551234567',
-    '+972--55-1234567',
-    '0601234567'
-    ]
-for octet in octets_valid:
-    print_test(f"check IP octet {octet}", True, is_ip_octet(octet))
-for octet in octets_invalid:
-    print_test(f"check IP octet {octet}", False, is_ip_octet(octet))  
-for address in ip_addresses_valid:
-    print_test(f"check IPv4 address {address}", True, is_ipv4(address)) 
-for address in ip_addresses_invalid:
-    print_test(f"check IPv4 address {address}", False, is_ipv4(address)) 
-for phone_number in israel_mobile_valid:
-    print_test(f"check Israel mobile phone number {phone_number}", True,\
-                is_mobile_israel(phone_number)) 
-for phone_number in israel_mobile_invalid:
-    print_test(f"check Israel mobile phone number {phone_number}", False,\
-                is_mobile_israel(phone_number))                 
+
+from unittest_print import print_test, print_results
+from functions import validate_expr
+
+
+valid1 = "(a+20* (10 - c12) // 1000) ** 3 *-10"
+valid2 = "(-abc)"
+valid3 = " 10.25 //-3 "
+invalid1_1 = "(a+20* (10 - c12) // 1000) ** 3 *- 10"  #space after sign - 10
+invalid1_2 = "(a+20* ((10 - c12) // 1000) ** 3 *- 10"  #unbalanced parrenthesis ((10..
+invalid1_3 = "((a+20* )(10 - c12) // 1000) ** 3 *-10"  #closed ) before 10
+invalid1_4 = "(a+20* (10 -- c12) // 1000) ** 3 *-10"  # -- disallowed operator
+invalid2_1 = "(-a bc)"  # disallowed Python name
+invalid3_1 = "10..25 //-3"  #two dots in row
+invalid3_2 = "10.25 0 //-3"  #no operator between two numbers
+print_test(f"{valid1}",\
+    ("a+20*10-c12//1000**3*-10", ["a","20","10","c12",\
+    "1000","3", "-10"], ["","+","*","-","//","**","*", ""]),\
+    validate_expr(valid1))
+print_test(f"{valid2}",("-abc",["-abc"],["", ""]),validate_expr(valid2) )
+print_test(f"{valid3}", ("10.25//-3",["10.25","-3"],["","//",""]),validate_expr(valid3))
+print_test(f"{invalid1_1}", None, validate_expr(invalid1_1))
+print_test(f"{invalid1_2}", None, validate_expr(invalid1_2))
+print_test(f"{invalid1_3}", None, validate_expr(invalid1_3))
+print_test(f"{invalid1_4}", None, validate_expr(invalid1_4))
+print_test(f"{invalid2_1}", None, validate_expr(invalid2_1))
+print_test(f"{invalid3_1}", None, validate_expr(invalid3_1))
+print_test(f"{invalid3_2}", None, validate_expr(invalid3_2))
 print_results()
