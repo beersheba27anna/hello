@@ -1,14 +1,4 @@
 import re
-from string import ascii_letters, digits
-
-OPERAND_CHARACTERS = '*/+-%'
-
-
-def expression_characters(expr: str)->bool:
-    unallowed_characters =\
-        set(expr).difference(OPERAND_CHARACTERS
-            ).difference(ascii_letters).difference(digits).difference('_ ().')
-    return len(unallowed_characters) == 0
 
 
 def expression_match_indexator(
@@ -16,13 +6,14 @@ def expression_match_indexator(
         storage: dict[str, str])->str:
     next_index = len(storage)
     variable_name = f'<{next_index}{variable_type}>'
-    variable_value = m.group(0).strip().strip('()')
+    variable_value = m.group(0).strip()
     if variable_type != 'P' and variable_value[0] == '-':
         variable_name = variable_value[1:]
         variable_value = f'-{storage[variable_name]}'
 
     storage.update({variable_name: variable_value})
     return variable_name
+
 
 def expression_collector(
         m: re.Match[str],
@@ -42,39 +33,24 @@ def expression_collector(
     variable_storage.update({variable_name: value})
     return variable_name
 
-def extract_operators(
-        m: re.Match[str], operator_storage: dict[str, str],
-        operator_list: list[str])->str:
-    variable_name = m.group(0)
-    operator_list.append(operator_storage[variable_name])
-    return variable_name
 
 def bracket_collapse(
         current_expression: str,
         names_to_values: dict[str, str],
         operator_to_names: dict[str, str])->str:
 
-    operator_count = current_expression.count('<')
-    expr_size = len(current_expression)
-
-    current_size = operator_count, expr_size
-    old_size = current_size[0] + 1, current_size[1]
-
     expression_pattern = re.compile(
         r'(?:\((<\d+E>)\))|(?:(<\d+E>)(<\d+P>)(<\d+E>))')
 
-    while old_size > current_size:
-        old_size = current_size
+    old_expression = ''
+    while old_expression != current_expression:
+        old_expression = current_expression
         current_expression = re.sub(
             expression_pattern,
             lambda m: expression_collector(
                 m, variable_storage=names_to_values,
                 operator_storage=operator_to_names),
             current_expression)
-
-        operator_count = current_expression.count('<')
-        expr_size = len(current_expression)
-        current_size = operator_count, expr_size
 
     return current_expression
 
@@ -102,7 +78,9 @@ def validate_expr(expr:str)->tuple[str, list[str], list[str]]|None:
     """
     result = None
     expr = re.sub(r'\s+', ' ', expr)
-    if expression_characters(expr):
+    character_regexp = r'[\w ().*/+%-]*'
+    
+    if re.fullmatch(character_regexp, expr, re.ASCII):
         # can use <...> in replacement safely <> not in allowed characters
         operator_regexp = r'//|\*\*|\+|\*|/|%|\-\s'
         number_regexp = r'(?<![\w.])\d+(?:\.\d+)?(?:[eE][\+\-]?\d+)?(?!\w)'
@@ -113,51 +91,38 @@ def validate_expr(expr:str)->tuple[str, list[str], list[str]]|None:
         operator_to_names: dict[str, str] = {}
 
 
-        number_replaced = re.sub(
+        expr = re.sub(
             number_regexp,
             lambda m: expression_match_indexator(
-                m, "E", names_to_values),
-            expr)
+                m, "E", names_to_values), expr)
 
-        variable_replaced = re.sub(
+        expr = re.sub(
             variable_regexp,
             lambda m: expression_match_indexator(
-                m, "E", names_to_values),
-            number_replaced)
+                m, "E", names_to_values), expr)
 
-        operator_replaced = re.sub(
+        expr = re.sub(
             operator_regexp,
             lambda m: expression_match_indexator(
-                m, "P", operator_to_names),
-            variable_replaced)
+                m, "P", operator_to_names), expr)
 
-        negation_replaced = re.sub(
+        expr = re.sub(
             negation_regexp,
             lambda m: expression_match_indexator(
-                m, "E", names_to_values),
-            operator_replaced)
+                m, "E", names_to_values), expr)
 
-        operator_replaced = re.sub(
+        expr = re.sub(
             '-',
             lambda m: expression_match_indexator(
-                m, "P", operator_to_names),
-            negation_replaced)
+                m, "P", operator_to_names), expr)
 
-        current_expression = re.sub(r'\s+', '', operator_replaced)
+        current_expression = re.sub(r'\s+', '', expr)
 
-        operator_list: list[str] = ['']
-        variable_list: list[str] = []
-        re.sub(
-            r'<\d+P>',
-            lambda m: extract_operators(
-                m, operator_to_names, operator_list),
-            current_expression)
-        operator_list.append('')
-        re.sub(
-            r'<\d+E>',
-            lambda m: extract_operators(
-                m, names_to_values, variable_list),
-            current_expression)
+        operator_list = [''] +\
+            [operator_to_names[o_name] for o_name in re.findall(
+            r'<\d+P>', current_expression)] + ['']
+        variable_list  = [names_to_values[v_name]
+            for v_name in re.findall(r'<\d+E>', current_expression)]
 
         current_expression = bracket_collapse(
             current_expression,
